@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using System.Xml.Linq;
 
 namespace ASPNETCore_DB.Models
 {
@@ -8,22 +7,19 @@ namespace ASPNETCore_DB.Models
         [Key]
         [Display(Name = "Student Number")]
         [Required(ErrorMessage = "Student Number is required.")]
-        [StringLength(10, MinimumLength = 10, ErrorMessage = "The Student Number may " +
-            "only be 10 digits")]
+        [StringLength(10, MinimumLength = 10, ErrorMessage = "The Student Number may only be 10 digits")]
         [RegularExpression("^[0-9]+$", ErrorMessage = "Only digits are allowed")]
         public string? StudentNumber { get; set; }
 
         [Display(Name = "First Name")]
         [Required(ErrorMessage = "First Name is required")]
-        [StringLength(50, MinimumLength = 2, ErrorMessage = "The First Name may not be" +
-            " shorter 2 characters or more than 50 characters")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "The First Name may not be shorter 2 characters or more than 50 characters")]
         [RegularExpression("^[a-zA-Z]+$", ErrorMessage = "Only characters are allowed")]
         public string? FirstName { get; set; }
 
         [Display(Name = "Surname")]
         [Required(ErrorMessage = "Surname is required")]
-        [StringLength(50, MinimumLength = 2, ErrorMessage = "The Surname may not be" +
-            " shorter 2 characters or more than 50 characters")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "The Surname may not be shorter 2 characters or more than 50 characters")]
         [RegularExpression("^[a-zA-Z]+$", ErrorMessage = "Only characters are allowed")]
         public string? Surname { get; set; }
 
@@ -33,5 +29,11 @@ namespace ASPNETCore_DB.Models
         [DataType(DataType.Date)]
         public DateTime EnrollmentDate { get; set; }
 
+        [Display(Name = "Photo Identicate")]
+        public string? Photo { get; set; }
+
+        [Display(Name = "Contact Mail")]
+        [Required(ErrorMessage = "Contact Mail")]
+        public string? Email { get; set; }
     }
 }

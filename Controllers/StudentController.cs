@@ -1,86 +1,109 @@
 ﻿using ASPNETCore_DB.Interfaces;
 using ASPNETCore_DB.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace ASPNETCore_DB.Controllers
 {
-    [TypeFilter(typeof(CustomExceptionFilter))]
     public class StudentController : Controller
     {
         private readonly IStudent _studentRepo;
-        public StudentController(IStudent studentRepo)
+        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IWebHostEnvironment _webHostEnvironment;
+
+        public StudentController(IStudent studentRepo, IHttpContextAccessor httpContextAccessor, IWebHostEnvironment webHostEnvironment)
         {
             try
             {
                 _studentRepo = studentRepo;
+                _httpContextAccessor = httpContextAccessor;
+                _webHostEnvironment = webHostEnvironment;
             }
             catch (Exception ex)
             {
                 throw new Exception("Constructor not initialized - IStudent studentRepo");
             }
-            
         }
+
+        // Admin only: view all students
+        [Authorize(Roles = "Admin")]
         public IActionResult Index(string sortOrder, string currentFilter, string searchString, int? pageNumber)
         {
-            pageNumber = pageNumber ?? 1;
-            int pageSize = 3;
-
-            ViewData["CurrentSort"] = sortOrder;
             ViewData["StudentNumberSortParm"] = String.IsNullOrEmpty(sortOrder) ? "number_desc" : "";
-            ViewData["NameSortParm"] = String.IsNullOrEmpty(sortOrder) ? "name_desc" : "";
+            ViewData["NameSortParm"] = sortOrder == "Name" ? "name_desc" : "Name";
             ViewData["DateSortParm"] = sortOrder == "Date" ? "date_desc" : "Date";
+            ViewData["CurrentFilter"] = searchString;
 
             if (searchString != null)
             {
                 pageNumber = 1;
             }
-            else 
-            { 
-                searchString = currentFilter; 
-            }
-
-            ViewData["CurrentFilter"] = searchString;
-
-            ViewResult viewResult =  View();
-
-            try
+            else
             {
-                viewResult = View(PaginatedList<Student>.Create(_studentRepo.GetStudents(searchString, sortOrder).AsNoTracking(), pageNumber ?? 1, pageSize));
-            }
-            catch (Exception ex) 
-            {
-                throw new Exception("No student records detected");
-            }
-                        
-            return viewResult;
-        }
-        public IActionResult Details(string id)
-        {
-            ViewResult viewDetail = View();
-            try
-            {
-                viewDetail = View(_studentRepo.Details(id));
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Student detail not found");
+                searchString = currentFilter;
             }
 
+            var students = _studentRepo.GetAll();
 
-            return viewDetail;
+            if (!String.IsNullOrEmpty(searchString))
+            {
+                students = students.Where(s => s.StudentNumber.Contains(searchString));
+            }
+
+            students = sortOrder switch
+            {
+                "number_desc" => students.OrderByDescending(s => s.StudentNumber),
+                "Name" => students.OrderBy(s => s.Surname),
+                "name_desc" => students.OrderByDescending(s => s.Surname),
+                "Date" => students.OrderBy(s => s.EnrollmentDate),
+                "date_desc" => students.OrderByDescending(s => s.EnrollmentDate),
+                _ => students.OrderBy(s => s.StudentNumber),
+            };
+
+            int pageSize = 3;
+            return View(PaginatedList<Student>.Create(students.AsQueryable(), pageNumber ?? 1, pageSize));
         }
 
+        // User only: enroll (but redirect to details if already enrolled)
+        [Authorize(Roles = "User")]
         [HttpGet]
         public IActionResult Create()
         {
-            return View();
+            // Check if user already enrolled
+            var studentExist = _studentRepo.ByEmail(this.User.Identity.Name.ToString());
+
+            if (studentExist != null)
+            {
+                return RedirectToAction("Details", "Student", studentExist.StudentNumber);
+            }
+            else
+            {
+                Student student = new Student();
+                string fileName = "DefaultPic.PNG";
+                student.Photo = fileName;
+                return View(student);
+            }
         }
 
+        // User only: save enrollment
+        [Authorize(Roles = "User")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create([Bind("StudentNumber, FirstName, Surname, EnrollmentDate")] Student student)
- {
+        public IActionResult Create(Student student)
+        {
+            var files = HttpContext.Request.Form.Files;
+            string webRootPath = _webHostEnvironment.WebRootPath;
+            string upload = webRootPath + WebConstants.ImagePath;
+            string fileName = Guid.NewGuid().ToString();
+            string extension = Path.GetExtension(files[0].FileName);
+
+            using (var fileStream = new FileStream(Path.Combine(upload, fileName + extension), FileMode.Create))
+            {
+                files[0].CopyTo(fileStream);
+            }
+
+            student.Photo = fileName + extension;
+
             try
             {
                 if (ModelState.IsValid)
@@ -90,76 +113,148 @@ namespace ASPNETCore_DB.Controllers
             }
             catch (Exception ex)
             {
-                throw new Exception("Student could not be created");
+                throw new Exception("Student record not saved.");
             }
-            return RedirectToAction(nameof(Index));
+
+            // After saving, redirect user to their own details
+            var studentExist = _studentRepo.ByEmail(this.User.Identity.Name.ToString());
+
+            if (studentExist != null)
+            {
+                return RedirectToAction("Details", "Student", new { id = studentExist.StudentNumber });
+            }
+            else
+            {
+                return RedirectToAction("Create");
+            }
         }
 
+        // User only: edit
+        [Authorize(Roles = "User")]
         [HttpGet]
         public IActionResult Edit(string id)
         {
-            ViewResult viewDetail = View();
-            try
+            if (id == null)
             {
-                viewDetail = View(_studentRepo.Details(id));
+                return NotFound();
             }
-            catch (Exception ex)
+
+            var student = _studentRepo.GetById(id);
+
+            if (student == null)
             {
-                throw new Exception("Student detail not found");
+                return NotFound();
             }
-            return viewDetail;
+
+            return View(student);
         }
 
-        [HttpPost]
+        // User only: save edit
+        [Authorize(Roles = "User")]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(Student student)
+        [HttpPost]
+        public IActionResult Edit(string photoName, Student student)
         {
+            if (HttpContext.Request.Form.Files.Count > 0)
+            {
+                var files = HttpContext.Request.Form.Files;
+                string webRootPath = _webHostEnvironment.WebRootPath;
+                string upload = webRootPath + WebConstants.ImagePath;
+                string fileName = Guid.NewGuid().ToString();
+                string extension = Path.GetExtension(files[0].FileName);
+
+                var oldFile = Path.Combine(upload, photoName);
+                if (System.IO.File.Exists(oldFile))
+                {
+                    System.IO.File.Delete(oldFile);
+                }
+
+                using (var fileStream = new FileStream(Path.Combine(upload, fileName + extension), FileMode.Create))
+                {
+                    files[0].CopyTo(fileStream);
+                }
+
+                student.Photo = fileName + extension;
+            }
+            else
+            {
+                student.Photo = photoName;
+            }
+
             try
             {
-                if (ModelState.IsValid)
-                {
-                    _studentRepo.Edit(student);
-                }
+                _studentRepo.Edit(student);
             }
             catch (Exception ex)
             {
-                throw new Exception("Student detail could not be edited");
+                throw new Exception("Student record not saved.");
             }
-            
-            return RedirectToAction(nameof(Index));
+
+            return RedirectToAction("Index");
         }
 
+        // Both roles: view detail
+        [HttpGet]
+        public IActionResult Details(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                // No id — look up by logged-in user's email
+                var student = _studentRepo.ByEmail(this.User.Identity.Name.ToString());
+                return View(student);
+            }
+            else
+            {
+                var student = _studentRepo.GetById(id);
+                return View(student);
+            }
+        }
+
+        // Admin only: confirm delete page
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public IActionResult Delete(string id)
         {
-            ViewResult viewDetail = View();
-            try
+            if (id == null)
             {
-                viewDetail = View(_studentRepo.Details(id));
+                return NotFound();
             }
-            catch (Exception ex)
+
+            var student = _studentRepo.GetById(id);
+
+            if (student == null)
             {
-                throw new Exception("Student detail not found");
+                return NotFound();
             }
-            return viewDetail;
+
+            return View(student);
         }
 
-        [HttpPost]
+        // Admin only: execute delete
+        [Authorize(Roles = "Admin")]
+        [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public IActionResult Delete([Bind("StudentNumber, FirstName, Surname, EnrollmentDate")] Student student)
+        public IActionResult DeleteConfirmed(string id)
         {
-            try 
+            var student = _studentRepo.GetById(id);
+
+            if (student != null)
             {
-                _studentRepo.Delete(student);
+                if (student.Photo != null && student.Photo != "DefaultPic.PNG")
+                {
+                    string webRootPath = _webHostEnvironment.WebRootPath;
+                    string upload = webRootPath + WebConstants.ImagePath;
+                    var oldFile = Path.Combine(upload, student.Photo);
+                    if (System.IO.File.Exists(oldFile))
+                    {
+                        System.IO.File.Delete(oldFile);
+                    }
+                }
+
+                _studentRepo.Delete(id);
             }
-            catch (Exception ex) 
-            {
-                throw new Exception("Student could not be deleted");
-            }
-            
-            return RedirectToAction(nameof(Index));
+
+            return RedirectToAction("Index");
         }
-
-
     }
 }

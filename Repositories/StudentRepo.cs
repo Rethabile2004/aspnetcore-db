@@ -2,7 +2,6 @@
 using ASPNETCore_DB.Interfaces;
 using ASPNETCore_DB.Models;
 
-
 namespace ASPNETCore_DB.Repositories
 {
     public class StudentRepo : IStudent
@@ -14,73 +13,52 @@ namespace ASPNETCore_DB.Repositories
             _context = context;
         }
 
-        public Student Create(Student student)
+        public IQueryable<Student> GetAll()
         {
-            _context.Add(student);
-            _context.SaveChanges();
-            return student;
+            return _context.Students;
         }
 
-        public bool Delete(Student student)
-        {
-            _context.Remove(student);
-            _context.SaveChanges();
-            return IsExist(student.StudentNumber);
-        }
-
-        public Student Details(string id)
+        public Student GetById(string id)
         {
             var student = _context.Students?.FirstOrDefault(x => x.StudentNumber == id);
             return student;
         }
 
-        public Student Edit(Student student)
+        public Student ByEmail(string email)
         {
-            _context.Update(student);
+            var student = _context.Students?.FirstOrDefault(x => x.Email == email);
+            return student;
+        }
+
+        public Student Create(Student student)
+        {
+            _context.Students.Add(student);
             _context.SaveChanges();
             return student;
         }
 
-        public IQueryable<Student> GetStudents(string searchString, string sortOrder)
+        public Student Edit(Student student)
         {
-            var student = _context.Students
-               .ToList();
-            if(!String.IsNullOrEmpty(searchString)) 
-            {
-                student = student.Where(s => s.StudentNumber.Contains(searchString)).ToList();
-            }
-            switch (sortOrder)
-            {
-                case "number_desc":
-                    student = student.OrderByDescending(s => s.StudentNumber).ToList();
-                    break;
-                case "name_desc":
-                    student = student.OrderByDescending(s => s.Surname).ToList();
-                    break;
-                case "Date":
-                    student = student.OrderBy(s => s.EnrollmentDate).ToList();
-                    break;
-                case "date_desc":
-                    student = student.OrderByDescending(s => s.EnrollmentDate).ToList();
-                    break;
-                default:
-                    student = student.OrderBy(s => s.Surname).ToList();
-                    break;
-            }
+            _context.Students.Update(student);
+            _context.SaveChanges();
+            return student;
+        }
 
-            return student.AsQueryable();
+        public bool Delete(string id)
+        {
+            var student = _context.Students?.FirstOrDefault(x => x.StudentNumber == id);
+            if (student != null)
+            {
+                _context.Students.Remove(student);
+                _context.SaveChanges();
+                return true;
+            }
+            return false;
         }
 
         public bool IsExist(string id)
         {
-            bool isExist = false;
-            Student existStudent = Details(id);
-            if (existStudent == null)
-            {
-                isExist = true;
-            }
-            return isExist;
+            return _context.Students.Any(x => x.StudentNumber == id);
         }
-
     }
 }
