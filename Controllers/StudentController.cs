@@ -81,28 +81,45 @@ namespace ASPNETCore_DB.Controllers
                 Student student = new Student();
                 string fileName = "DefaultPic.PNG";
                 student.Photo = fileName;
+                student.EnrollmentDate = DateTime.Now;
+                student.Email = this.User.Identity.Name.ToString();
                 return View(student);
             }
         }
 
         // User only: save enrollment
         [Authorize(Roles = "User")]
-        [HttpPost]
         [ValidateAntiForgeryToken]
+        [HttpPost]
         public IActionResult Create(Student student)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(student); // return form if validation fails
+            }
+
             var files = HttpContext.Request.Form.Files;
             string webRootPath = _webHostEnvironment.WebRootPath;
             string upload = webRootPath + WebConstants.ImagePath;
-            string fileName = Guid.NewGuid().ToString();
-            string extension = Path.GetExtension(files[0].FileName);
 
-            using (var fileStream = new FileStream(Path.Combine(upload, fileName + extension), FileMode.Create))
+            if (files.Count > 0) // check if file exists before using files[0]
             {
-                files[0].CopyTo(fileStream);
-            }
+                string fileName = Guid.NewGuid().ToString();
+                string extension = Path.GetExtension(files[0].FileName);
 
-            student.Photo = fileName + extension;
+                using (var fileStream = new FileStream(
+                    Path.Combine(upload, fileName + extension),
+                    FileMode.Create))
+                {
+                    files[0].CopyTo(fileStream);
+                }
+
+                student.Photo = fileName + extension;
+            }
+            else
+            {
+                student.Photo = "DefaultPic.PNG"; // fallback default image
+            }
 
             try
             {
@@ -110,25 +127,21 @@ namespace ASPNETCore_DB.Controllers
                 {
                     _studentRepo.Create(student);
                 }
+                else
+                {
+                    // show which fields failed validation
+                    var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                    throw new Exception("ModelState invalid: " + string.Join(", ", errors));
+                }
             }
             catch (Exception ex)
             {
-                throw new Exception("Student record not saved.");
+                // show the real inner exception
+                throw new Exception("Student record not saved: " + ex.Message + " | " + ex.InnerException?.Message);
             }
 
-            // After saving, redirect user to their own details
-            var studentExist = _studentRepo.ByEmail(this.User.Identity.Name.ToString());
-
-            if (studentExist != null)
-            {
-                return RedirectToAction("Details", "Student", new { id = studentExist.StudentNumber });
-            }
-            else
-            {
-                return RedirectToAction("Create");
-            }
+            return RedirectToAction("Details");
         }
-
         // User only: edit
         [Authorize(Roles = "User")]
         [HttpGet]
@@ -190,24 +203,30 @@ namespace ASPNETCore_DB.Controllers
                 throw new Exception("Student record not saved.");
             }
 
-            return RedirectToAction("Index");
+            return RedirectToAction("Details");
         }
 
-        // Both roles: view detail
-        [HttpGet]
         public IActionResult Details(string id)
         {
+            Student student;
+
             if (string.IsNullOrEmpty(id))
             {
-                // No id — look up by logged-in user's email
-                var student = _studentRepo.ByEmail(this.User.Identity.Name.ToString());
-                return View(student);
+                // no id — look up by logged-in user's email
+                student = _studentRepo.ByEmail(this.User.Identity.Name.ToString());
             }
             else
             {
-                var student = _studentRepo.GetById(id);
-                return View(student);
+                student = _studentRepo.GetById(id);
             }
+
+            // student not found — send them to enroll instead of crashing
+            if (student == null)
+            {
+                return RedirectToAction("Create");
+            }
+
+            return View(student);
         }
 
         // Admin only: confirm delete page

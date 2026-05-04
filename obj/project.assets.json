@@ -11237,11 +11237,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\erick\\Downloads\\Personal\\ASP.NET Core MVC\\ASPNETCore_DB\\ASPNETCore_DB.csproj",
+      "projectUniqueName": "c:\\Users\\erick\\Downloads\\Personal\\ASP.NET Core MVC\\ASPNETCore_DB\\ASPNETCore_DB.csproj",
       "projectName": "ASPNETCore_DB",
-      "projectPath": "C:\\Users\\erick\\Downloads\\Personal\\ASP.NET Core MVC\\ASPNETCore_DB\\ASPNETCore_DB.csproj",
+      "projectPath": "c:\\Users\\erick\\Downloads\\Personal\\ASP.NET Core MVC\\ASPNETCore_DB\\ASPNETCore_DB.csproj",
       "packagesPath": "C:\\Users\\erick\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\erick\\Downloads\\Personal\\ASP.NET Core MVC\\ASPNETCore_DB\\obj\\",
+      "outputPath": "c:\\Users\\erick\\Downloads\\Personal\\ASP.NET Core MVC\\ASPNETCore_DB\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

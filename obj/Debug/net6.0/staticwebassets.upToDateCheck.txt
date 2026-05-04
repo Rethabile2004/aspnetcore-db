@@ -1,11 +1,10 @@
-wwwroot\css\site.css
 wwwroot\favicon.ico
+wwwroot\images\41feb6fe-40c1-46ab-953b-ea0ec4f0cc6f.jpg
 wwwroot\images\45eae833-029a-4349-9a1a-48c6a91ebb01.jpg
 wwwroot\images\5afd41c8-3e61-4939-b80f-11a9c348ecf2.png
 wwwroot\images\9562b86a-af52-44ca-915d-579167e8e980.svg
 wwwroot\images\b94783dc-008d-4c59-8f5a-08337aad1c90.jpg
 wwwroot\images\c857f458-3607-4b42-9baa-dd71b710aab0.jpg
-wwwroot\images\DefaultPic.png
 wwwroot\js\site.js
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.css
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.css.map
@@ -64,3 +63,4 @@ wwwroot\lib\jquery\dist\jquery.js
 wwwroot\lib\jquery\dist\jquery.min.js
 wwwroot\lib\jquery\dist\jquery.min.map
 wwwroot\lib\jquery\LICENSE.txt
+wwwroot\css\site.css

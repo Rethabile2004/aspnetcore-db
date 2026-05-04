@@ -33,13 +33,13 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="SeedDatabase">Database</a>
                         </li>
 
-                        @if (SignInManager.IsSignedIn(User) && User.IsInRole("User"))
+                        @if (SignInManager.IsSignedIn(User) && !User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Student" asp-action="Create">Enroll</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Student" asp-action="Details">Your Detail</a>
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Student" asp-route-id="User." asp-action="Details">Your Detail</a>
                             </li>
                         }
 
