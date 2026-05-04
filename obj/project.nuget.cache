@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "AN5iEefsOPQ=",
+  "dgSpecHash": "4DmsE5HVwQg=",
   "success": true,
-  "projectFilePath": "C:\\Users\\erick\\Downloads\\Personal\\ASP.NET Core MVC\\ASPNETCore_DB\\ASPNETCore_DB.csproj",
+  "projectFilePath": "c:\\Users\\erick\\Downloads\\Personal\\ASP.NET Core MVC\\ASPNETCore_DB\\ASPNETCore_DB.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\erick\\.nuget\\packages\\humanizer\\2.14.1\\humanizer.2.14.1.nupkg.sha512",
     "C:\\Users\\erick\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",
